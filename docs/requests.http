@@ -1,0 +1,85 @@
+# Sample requests for the IntelliJ HTTP Client or the VS Code REST Client.
+
+@base = http://localhost:8080/api/v1
+
+### Health (public)
+GET http://localhost:8080/actuator/health
+
+### Alice's holdings: 100,000 TRY and 500 THYAO
+GET {{base}}/customers/1/assets
+Authorization: Basic alice alice123
+
+### Alice buys 10 THYAO at 312.25 TRY: reserves 3,122.50 TRY (order 1)
+POST {{base}}/customers/1/orders
+Authorization: Basic alice alice123
+Content-Type: application/json
+Idempotency-Key: 3f6c1e9a-5b7d-4c2e-9f10-2a8b4d6e8c01
+
+{"assetName": "THYAO", "orderSide": "BUY", "size": 10, "price": 312.25}
+
+### The same request retried with the same key: returns order 1 again and reserves nothing more
+POST {{base}}/customers/1/orders
+Authorization: Basic alice alice123
+Content-Type: application/json
+Idempotency-Key: 3f6c1e9a-5b7d-4c2e-9f10-2a8b4d6e8c01
+
+{"assetName": "THYAO", "orderSide": "BUY", "size": 10, "price": 312.25}
+
+### Alice sells 100 THYAO at 320 TRY: reserves 100 THYAO
+POST {{base}}/customers/1/orders
+Authorization: Basic alice alice123
+Content-Type: application/json
+
+{"assetName": "THYAO", "orderSide": "SELL", "size": 100, "price": 320}
+
+### Alice's orders in a date range (from inclusive, to exclusive), newest first
+GET {{base}}/customers/1/orders?from=2026-01-01T00:00:00Z&to=2030-01-01T00:00:00Z&status=PENDING
+Authorization: Basic alice alice123
+
+### Alice cancels order 2: the reserved THYAO returns to usableSize
+DELETE {{base}}/customers/1/orders/2
+Authorization: Basic alice alice123
+
+### The admin matches order 1: TRY is debited and THYAO credited
+POST {{base}}/admin/orders/match
+Authorization: Basic admin admin123
+Content-Type: application/json
+
+{"orderIds": [1]}
+
+### Still 200 with rejected orders: order 1 is no longer PENDING and order 99 doesn't exist
+POST {{base}}/admin/orders/match
+Authorization: Basic admin admin123
+Content-Type: application/json
+
+{"orderIds": [1, 99]}
+
+### The admin acts on any customer
+GET {{base}}/customers/2/assets
+Authorization: Basic admin admin123
+
+### 422 INSUFFICIENT_BALANCE: more TRY than Alice can commit
+POST {{base}}/customers/1/orders
+Authorization: Basic alice alice123
+Content-Type: application/json
+
+{"assetName": "GARAN", "orderSide": "BUY", "size": 1000000, "price": 100}
+
+### 403 FORBIDDEN: Alice cannot see Bob's account
+GET {{base}}/customers/2/assets
+Authorization: Basic alice alice123
+
+### 403 FORBIDDEN: only the admin can match orders
+POST {{base}}/admin/orders/match
+Authorization: Basic alice alice123
+Content-Type: application/json
+
+{"orderIds": [1]}
+
+### 422 IDEMPOTENCY_KEY_REUSED: the key of order 1 sent with a different order
+POST {{base}}/customers/1/orders
+Authorization: Basic alice alice123
+Content-Type: application/json
+Idempotency-Key: 3f6c1e9a-5b7d-4c2e-9f10-2a8b4d6e8c01
+
+{"assetName": "THYAO", "orderSide": "BUY", "size": 11, "price": 312.25}

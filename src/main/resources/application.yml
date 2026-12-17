@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: brokerage-order-service
+  profiles:
+    # The demo profile seeds customers and balances. Tests activate "test" instead.
+    default: demo
+  datasource:
+    url: jdbc:h2:mem:brokerage;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000
+    username: sa
+    password: ""
+  jpa:
+    # important
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  security:
+    admin:
+      username: ${APP_ADMIN_USERNAME:admin}
+      password: ${APP_ADMIN_PASSWORD:admin123}
+    bcrypt-strength: 10

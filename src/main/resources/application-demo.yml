@@ -1,0 +1,4 @@
+# Active by default (spring.profiles.default), so `./mvnw spring-boot:run` starts with sample data.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo

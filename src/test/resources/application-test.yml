@@ -1,0 +1,11 @@
+app:
+  security:
+    admin:
+      username: admin
+      password: test-admin-pass
+    bcrypt-strength: 4
+
+logging:
+  level:
+    root: WARN
+    com.brokerage: INFO
